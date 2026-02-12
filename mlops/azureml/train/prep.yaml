@@ -1,0 +1,32 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandComponent.schema.json
+type: command
+
+description: >-
+  Prepares text data for BERT training: cleans text, stratified split, label mapping.
+  Expects CSV with Text and Label columns.
+name: bert_prep
+display_name: BERT Data Prep Component
+version: 1.0.0
+
+inputs:
+  input_data:
+    type: uri_file
+    description: "Path to input CSV file (Text, Label columns)"
+  config_path:
+    type: uri_file
+    description: "Path to config YAML file"
+
+outputs:
+  prep_output:
+    type: uri_folder
+    description: "Path to output folder containing train/val/test CSVs and label_mapping.json"
+
+code: ../../../data-science/src/prep
+
+environment: azureml:aml-nlp-deep-env:1  # Will be substituted by submit script or workflow
+
+command: >-
+  python prep.py
+  --input_data ${{inputs.input_data}}
+  --config_path ${{inputs.config_path}}
+  --prep_output ${{outputs.prep_output}}

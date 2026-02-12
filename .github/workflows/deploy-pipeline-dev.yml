@@ -1,0 +1,64 @@
+name: Deploy BERT Pipeline - Dev
+
+on:
+  workflow_dispatch:
+    inputs:
+      input_data:
+        description: 'Input CSV path (azureml://...) - leave empty for deploy-only'
+        required: false
+        type: string
+      config_path:
+        description: 'Config YAML path (azureml://...) - leave empty for deploy-only'
+        required: false
+        type: string
+
+env:
+  ENVIRONMENT: dev
+
+jobs:
+  deploy-pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+
+      - name: Install dependencies
+        run: |
+          pip install azure-ai-ml azure-identity pyyaml
+
+      - name: Azure Login
+        uses: azure/login@v1
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Create Config File from Secrets
+        run: |
+          cat > config/config-dev.yml << EOF
+          # Development Environment Configuration
+          # This file is created dynamically from GitHub Secrets
+          
+          subscription_id: "${{ secrets.DEV_SUBSCRIPTION_ID }}"
+          resource_group: "${{ secrets.DEV_RESOURCE_GROUP }}"
+          workspace_name: "${{ secrets.DEV_WORKSPACE_NAME }}"
+          cpu_compute_name: "${{ secrets.DEV_CPU_COMPUTE_NAME }}"
+          gpu_compute_name: "${{ secrets.DEV_GPU_COMPUTE_NAME }}"
+          default_datastore: "${{ secrets.DEV_DEFAULT_DATASTORE }}"
+          environment_name: "${{ secrets.DEV_ENVIRONMENT_NAME }}"
+          EOF
+
+      - name: Deploy Batch Endpoint
+        run: python mlops/azureml/train/deploy_endpoint.py --env dev
+
+      - name: Run Pipeline (Optional)
+        if: ${{ github.event.inputs.input_data != '' && github.event.inputs.config_path != '' }}
+        run: |
+          python mlops/azureml/train/submit_pipeline.py \
+            --env dev \
+            --input_data "${{ github.event.inputs.input_data }}" \
+            --config_path "${{ github.event.inputs.config_path }}" \
+            --experiment_name bert_train_dev

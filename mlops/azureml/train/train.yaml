@@ -1,0 +1,32 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandComponent.schema.json
+type: command
+
+description: >-
+  Trains a BERT model with LoRA fine-tuning for sequence classification.
+  Saves LoRA adapter, training curves, and confusion matrix.
+name: bert_train
+display_name: BERT Training Component
+version: 1.0.0
+
+inputs:
+  prep_input:
+    type: uri_folder
+    description: "Path to folder containing split CSV files from prep step"
+  config_path:
+    type: uri_file
+    description: "Path to config YAML file"
+
+outputs:
+  model_output:
+    type: uri_folder
+    description: "Path to output folder containing LoRA adapter and artifacts"
+
+code: ../../../data-science/src/train
+
+environment: azureml:aml-nlp-deep-env:1  # Will be substituted by submit script or workflow
+
+command: >-
+  python train.py
+  --prep_input ${{inputs.prep_input}}
+  --config_path ${{inputs.config_path}}
+  --model_output ${{outputs.model_output}}

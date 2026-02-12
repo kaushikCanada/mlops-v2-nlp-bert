@@ -1,0 +1,54 @@
+$schema: https://azuremlschemas.azureedge.net/latest/pipelineJob.schema.json
+type: pipeline
+
+description: >-
+  BERT Text Classification Pipeline
+  This pipeline performs data prep, LoRA fine-tuning, and prediction.
+  The model is used on-the-fly and not registered in the model registry.
+
+inputs:
+  input_data:
+    type: uri_file
+    description: "Path to input CSV (Text, Label columns)"
+  config_path:
+    type: uri_file
+    description: "Path to config YAML file"
+
+outputs:
+  prep_output:
+    type: uri_folder
+  model_output:
+    type: uri_folder
+  predict_output:
+    type: uri_folder
+
+settings:
+  default_datastore: azureml:workspaceblobstore  # Will be substituted by submit script or workflow
+  continue_on_step_failure: false
+
+jobs:
+  prep:
+    type: command
+    component: file:prep.yaml
+    compute: azureml:cpu-cluster  # Will be substituted by submit script or workflow
+    inputs:
+      input_data: ${{parent.inputs.input_data}}
+      config_path: ${{parent.inputs.config_path}}
+
+  train:
+    type: command
+    component: file:train.yaml
+    compute: azureml:gpu-cluster  # Will be substituted by submit script or workflow
+    inputs:
+      prep_input: ${{parent.jobs.prep.outputs.prep_output}}
+      config_path: ${{parent.inputs.config_path}}
+
+  predict:
+    type: command
+    component: file:predict.yaml
+    compute: azureml:gpu-cluster  # Will be substituted by submit script or workflow
+    inputs:
+      input_data: ${{parent.inputs.input_data}}
+      prep_input: ${{parent.jobs.prep.outputs.prep_output}}
+      train_input: ${{parent.jobs.train.outputs.model_output}}
+      config_path: ${{parent.inputs.config_path}}

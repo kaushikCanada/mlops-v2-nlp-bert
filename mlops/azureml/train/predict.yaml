@@ -1,0 +1,40 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandComponent.schema.json
+type: command
+
+description: >-
+  Runs prediction using a trained BERT LoRA model.
+  Loads test.csv from prep_input and generates predictions.
+name: bert_predict
+display_name: BERT Prediction Component
+version: 1.0.0
+
+inputs:
+  input_data:
+    type: uri_file
+    description: "Path to input data (for pipeline consistency)"
+  prep_input:
+    type: uri_folder
+    description: "Path to folder containing test.csv from prep step"
+  train_input:
+    type: uri_folder
+    description: "Path to folder containing trained LoRA adapter"
+  config_path:
+    type: uri_file
+    description: "Path to config YAML file"
+
+outputs:
+  predict_output:
+    type: uri_folder
+    description: "Path to output folder containing test_predictions_with_labels.csv"
+
+code: ../../../data-science/src/predict
+
+environment: azureml:aml-nlp-deep-env:1  # Will be substituted by submit script or workflow
+
+command: >-
+  python predict.py
+  --input_data ${{inputs.input_data}}
+  --prep_input ${{inputs.prep_input}}
+  --train_input ${{inputs.train_input}}
+  --config_path ${{inputs.config_path}}
+  --predict_output ${{outputs.predict_output}}

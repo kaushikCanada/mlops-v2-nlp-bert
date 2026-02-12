@@ -1,0 +1,10 @@
+# Development Environment Configuration
+# Copy to config-dev.yml and edit values to match your Azure ML workspace
+
+subscription_id: "YOUR_SUBSCRIPTION_ID"
+resource_group: "YOUR_RESOURCE_GROUP"
+workspace_name: "YOUR_WORKSPACE_NAME"
+cpu_compute_name: "cpu-cluster"
+gpu_compute_name: "gpu-cluster"
+default_datastore: "workspaceblobstore"
+environment_name: "aml-nlp-deep-env:1"  # Use existing NLP environment, format: name:version (e.g. acft-hf-nlp-gpu/105)
